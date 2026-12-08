@@ -130,7 +130,7 @@ inputs:
     required: false
   setup-qemu:
     default: "true"
-    description: Whether or not to set up QEMU (and its binfmt helper image) for building foreign platforms; "false" is safe when the Dockerfile cross-compiles (FROM --platform=$BUILDPLATFORM) or platforms is only the runner's native one, and a RUN in a foreign-platform stage then fails loudly
+    description: Whether or not to set up QEMU; "false" only when the build cross-compiles or targets only the native platform (see README)
     required: false
   submodules:
     default: ""
