@@ -77,7 +77,10 @@ tag moves with every release, so what runs can change under you.
 | `scout-comment-pr`       | Add Scout results as PR comment (only in pull requests)                                          | No       | `false`                    |
 | `scout-compare`          | Enable Docker Scout comparison                                                                   | No       | `false`                    |
 | `scout-cves`             | Enable Docker Scout CVE scanning                                                                 | No       | `false`                    |
+| `setup-qemu`             | Set up QEMU; `false` only if the build cross-compiles or is native-only (see below)              | No       | `true`                     |
 | `submodules`             | Submodules to check out (`true`, `recursive`); empty skips them                                  | No       | `""`                       |
+
+`setup-qemu: "false"` skips the QEMU step, so nothing touches the `tonistiigi/binfmt` image or its entry in the GitHub Actions cache. It is safe when the Dockerfile cross-compiles (its stages start `FROM --platform=$BUILDPLATFORM`) or when `platforms` is only the runner's native platform. Otherwise, a `RUN` in a stage for a foreign platform fails loudly (`exec format error`) instead of emulating. Nothing else in the action depends on QEMU.
 
 Every action this one uses is pinned to a commit SHA, and the QEMU (`tonistiigi/binfmt`) and BuildKit (`moby/buildkit`) helper images are pinned by digest; Renovate moves the pins.
 
