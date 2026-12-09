@@ -1,117 +1,192 @@
-# build-docker
+<h1 align="center">build-docker</h1>
 
-[![GitHub Release](https://img.shields.io/github/v/release/meysam81/build-docker)](https://github.com/meysam81/build-docker/releases/latest)
-[![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen.svg)](https://developer.mend.io/github/meysam81/build-docker)
-[![GitHub last commit](https://img.shields.io/github/last-commit/meysam81/build-docker)](https://github.com/meysam81/build-docker/commits/main)
-[![License](https://img.shields.io/github/license/meysam81/build-docker)](https://github.com/meysam81/build-docker/blob/main/LICENSE)
-[![GitHub issues](https://img.shields.io/github/issues/meysam81/build-docker)](https://github.com/meysam81/build-docker/issues)
-[![GitHub pull requests](https://img.shields.io/github/issues-pr/meysam81/build-docker)](https://github.com/meysam81/build-docker/pulls)
+<p align="center">
+  <strong>A GitHub Action that builds a container image and pushes it to ghcr.io in one step, instead of wiring QEMU, Buildx, login, tags and cache around docker/build-push-action. Signing and scanning are there when you ask for them.</strong>
+</p>
 
-<!-- START doctoc generated TOC please keep comment here to allow auto update -->
-<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
+<p align="center">
+  <a href="https://github.com/meysam81/build-docker/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/meysam81/build-docker/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white&style=flat-square"></a>
+  <a href="https://github.com/meysam81/build-docker/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/meysam81/build-docker?label=release&logo=github&style=flat-square"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/meysam81/build-docker?style=flat-square"></a>
+  <a href="https://developer.mend.io/github/meysam81/build-docker"><img alt="Renovate" src="https://img.shields.io/badge/renovate-enabled-1f8b4c?logo=renovatebot&logoColor=white&style=flat-square"></a>
+  <br>
+  <a href="https://github.com/marketplace/actions/docker-build-plus"><img alt="GitHub Marketplace" src="https://img.shields.io/badge/marketplace-docker--build--plus-2088FF?logo=github&logoColor=white&style=flat-square"></a>
+  <a href="action.yml"><img alt="Composite action" src="https://img.shields.io/badge/action-composite-2088FF?logo=githubactions&logoColor=white&style=flat-square"></a>
+  <a href="#inputs"><img alt="Default platforms linux/amd64 and linux/arm64" src="https://img.shields.io/badge/default%20platforms-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white&style=flat-square"></a>
+</p>
 
-- [Features](#features)
-- [Usage](#usage)
-- [Inputs](#inputs)
-- [Outputs](#outputs)
-- [Example](#example)
+`docker/build-push-action` builds and pushes, but a real pipeline needs more around it: QEMU for
+the foreign architecture, Buildx, a registry login, tag rules, a cache, and then cosign, an SBOM
+and a vulnerability scan as further steps. This action runs that chain as one `uses:` line, with
+defaults that suit a multi-architecture image on ghcr.io:
 
-<!-- END doctoc generated TOC please keep comment here to allow auto update -->
+- It builds for `linux/amd64` and `linux/arm64`, caches in the GitHub Actions cache, and pushes.
+- It checks out the repository and logs in to ghcr.io with the workflow's token.
+- It tags the image with `docker/metadata-action`.
+- Signing, SBOM, Docker Scout and Kubescape are all off until you turn them on.
 
-A GitHub composite action that simplifies Docker image building, pushing, and scanning. It combines Docker build, push, metadata handling, Scout scanning, and Kubescape security analysis into a single action.
+## Quick start
 
-## Features
-
-- Multi-platform builds (amd64/arm64)
-- GitHub Container Registry integration
-- Docker Hub support
-- Docker Scout vulnerability scanning
-- Kubescape security analysis
-- GitHub cache optimization
-- SARIF report generation
-
-## Usage
+Add this job to a workflow. It builds the `Dockerfile` at the root of the repository and pushes
+`ghcr.io/<owner>/<repo>`:
 
 ```yaml
-- uses: meysam81/build-docker@e1a24e3e00108b76f3d174ed4b723881f97c1b91 # v1.7.0
-  with:
-    image-name: ghcr.io/${{ github.repository }} # e.g. ghcr.io/octocat/hello-world
-```
-
-Pin to a full commit SHA with the version in a trailing comment, as above;
-Renovate and Dependabot both keep that form current. `@v1` also works but the
-tag moves with every release, so what runs can change under you.
-
-## Inputs
-
-| Name                     | Description                                                                                      | Required | Default                    |
-| ------------------------ | ------------------------------------------------------------------------------------------------ | -------- | -------------------------- |
-| `image-name`             | Image name (including registry path); several lines are allowed, the first is signed and scanned | Yes      | -                          |
-| `github-token`           | GitHub token for authentication                                                                  | Yes      | `${{ github.token }}`      |
-| `build-args`             | Docker build arguments                                                                           | No       | `""`                       |
-| `cache-from`             | Build cache source                                                                               | No       | `type=gha`                 |
-| `cache-to`               | Build cache destination                                                                          | No       | `type=gha,mode=max`        |
-| `checkout`               | Check out the repository first; `false` when an earlier step already did                         | No       | `true`                     |
-| `context`                | Build context path                                                                               | No       | `.`                        |
-| `cosign`                 | Sign the image with Cosign (installs the CLI)                                                    | No       | `false`                    |
-| `dockerfile`             | Dockerfile path; empty uses `Dockerfile` in the context                                          | No       | `""`                       |
-| `dockerhub-username`     | Docker Hub username (required when `scout-cves` or `scout-compare` is enabled)                   | No       | `""`                       |
-| `dockerhub-password`     | Docker Hub password (required when `scout-cves` or `scout-compare` is enabled)                   | No       | `""`                       |
-| `image-extra-tags`       | Additional image tags                                                                            | No       | `""`                       |
-| `image-target`           | Multi-stage build target                                                                         | No       | `""`                       |
-| `kubescape`              | Enable Kubescape scanning                                                                        | No       | `false`                    |
-| `kubescape-upload-sarif` | Upload Kubescape SARIF results to GitHub Security (requires `security-events: write`)            | No       | `false`                    |
-| `metadata-tags`          | Tag rules passed to `docker/metadata-action`                                                     | No       | `""`                       |
-| `persist-credentials`    | Keep the token in the checkout's git config; `false` unless a later step pushes                  | No       | `true`                     |
-| `platforms`              | Build platforms                                                                                  | No       | `linux/amd64,linux/arm64`  |
-| `pre-build-commands`     | Bash commands run before the build, as written (only pass trusted text)                          | No       | `""`                       |
-| `provenance`             | Provenance attestation for the build, e.g. `mode=max`; empty keeps the default                   | No       | `""`                       |
-| `pull`                   | Always pull the base image                                                                       | No       | `false`                    |
-| `push`                   | Push to registry (requires `packages: write`)                                                    | No       | `true`                     |
-| `ref`                    | Git ref to check out; empty checks out the event's default ref                                   | No       | `""`                       |
-| `registry-username`      | Registry username Kubescape uses to pull the image                                               | No       | `""`                       |
-| `registry-password`      | Registry password Kubescape uses to pull the image                                               | No       | `""`                       |
-| `repository`             | Repository to check out                                                                          | No       | `${{ github.repository }}` |
-| `runner`                 | Declared for compatibility; the job's `runs-on` decides where this runs                          | No       | `ubuntu-latest`            |
-| `sbom`                   | Attach an SBOM attestation to the image                                                          | No       | `false`                    |
-| `scout-comment-pr`       | Add Scout results as PR comment (only in pull requests)                                          | No       | `false`                    |
-| `scout-compare`          | Enable Docker Scout comparison                                                                   | No       | `false`                    |
-| `scout-cves`             | Enable Docker Scout CVE scanning                                                                 | No       | `false`                    |
-| `setup-qemu`             | Set up QEMU; `false` only if the build cross-compiles or is native-only (see below)              | No       | `true`                     |
-| `submodules`             | Submodules to check out (`true`, `recursive`); empty skips them                                  | No       | `""`                       |
-
-`setup-qemu: "false"` skips the QEMU step, so nothing touches the `tonistiigi/binfmt` image or its entry in the GitHub Actions cache. It is safe when the Dockerfile cross-compiles (its stages start `FROM --platform=$BUILDPLATFORM`) or when `platforms` is only the runner's native platform. Otherwise, a `RUN` in a stage for a foreign platform fails loudly (`exec format error`) instead of emulating. Nothing else in the action depends on QEMU.
-
-Every action this one uses is pinned to a commit SHA, and the QEMU (`tonistiigi/binfmt`) and BuildKit (`moby/buildkit`) helper images are pinned by digest; Renovate moves the pins.
-
-## Outputs
-
-| Name         | Description                                   |
-| ------------ | --------------------------------------------- |
-| `digest`     | Image content-addressable digest              |
-| `image-name` | The first `image-name` line, trimmed (signed) |
-| `imageid`    | Built image ID                                |
-| `metadata`   | Build result metadata                         |
-
-## Example
-
-```yaml
-name: ci
+name: image
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
-      - uses: meysam81/build-docker@e1a24e3e00108b76f3d174ed4b723881f97c1b91 # v1.7.0
+      - uses: meysam81/build-docker@v<version>
         with:
           image-name: ghcr.io/${{ github.repository }}
-          image-extra-tags: |
-            ghcr.io/${{ github.repository }}:${{ github.run_id }}
+```
+
+`image-name` is the only input you must set. There is no separate checkout step, because the
+action does it. Replace `v<version>` with a [release](https://github.com/meysam81/build-docker/releases)
+tag, or with a full commit SHA and the version in a trailing comment, which Renovate and Dependabot
+keep current. A tag can be moved; a SHA cannot.
+
+Without `metadata-tags`, the image gets the tags `docker/metadata-action` picks for the event (the
+branch name on a push to a branch, the tag on a tag push, `pr-<number>` on a pull request). To set
+your own, pass its [tag rules](https://github.com/docker/metadata-action#tags-input):
+
+```yaml
+with:
+  image-name: ghcr.io/${{ github.repository }}
+  metadata-tags: |
+    type=semver,pattern={{version}}
+    type=sha
+```
+
+## Sign and scan
+
+This job signs the image with cosign, attaches an SBOM and provenance, scans it with Docker Scout
+and Kubescape, and sends the Kubescape results to GitHub code scanning:
+
+```yaml
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # cosign keyless signing
+      packages: write
+      security-events: write # kubescape-upload-sarif
+    steps:
+      - id: image
+        uses: meysam81/build-docker@v<version>
+        with:
+          image-name: ghcr.io/${{ github.repository }}
+          cosign: true
+          sbom: true
+          provenance: mode=max
+          scout-cves: true
+          dockerhub-username: ${{ vars.DOCKERHUB_USERNAME }}
+          dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
           kubescape: true
           kubescape-upload-sarif: true
+      - run: echo "pushed ${{ steps.image.outputs.image-name }}@${{ steps.image.outputs.digest }}"
 ```
+
+What each switch does:
+
+- `cosign` signs `image-name@digest` without a long-lived key (it uses the job's OIDC token, so the
+  job needs `id-token: write`). If `image-name` has several lines, only the first is signed.
+- `sbom` and `provenance` are passed to `docker/build-push-action`. `provenance` is empty by
+  default, which keeps that action's own default.
+- `scout-cves` runs Docker Scout on the image, writes a summary to the job and uploads the SARIF
+  file as an artifact. `scout-compare` compares the image with `image-name:latest`, and
+  `scout-comment-pr` posts that comparison on the pull request. Docker Scout needs a Docker Hub
+  login, so pass `dockerhub-username` and `dockerhub-password` (the action only logs in to Docker
+  Hub when both are set).
+- `kubescape` scans the pushed image by digest (the first `image-name` line), so it needs
+  `push: true`. For a private image, pass `registry-username` and `registry-password` so Kubescape
+  can pull it.
+
+The Kubescape steps are set to `continue-on-error`, so a Kubescape finding or failure never fails
+the job.
+
+## Inputs
+
+All inputs are optional except `image-name`. Booleans are strings: write `true` or `false`.
+
+| Input                    | Default                    | Meaning                                                                                 |
+| ------------------------ | -------------------------- | --------------------------------------------------------------------------------------- |
+| `image-name`             | required                   | Image name with registry path. Several lines are allowed; the first is signed.          |
+| `build-args`             | `""`                       | Build arguments, one `KEY=value` per line.                                              |
+| `cache-from`             | `type=gha`                 | Build cache source.                                                                     |
+| `cache-to`               | `type=gha,mode=max`        | Build cache destination.                                                                |
+| `checkout`               | `true`                     | Check out the repository first. Set `false` if an earlier step already did.             |
+| `context`                | `.`                        | Build context.                                                                          |
+| `cosign`                 | `false`                    | Install cosign and sign the image.                                                      |
+| `dockerfile`             | `""`                       | Path to the Dockerfile. Empty means `Dockerfile` in the context.                        |
+| `dockerhub-username`     | `""`                       | Docker Hub username. With the password, enables the Docker Hub login (Scout needs it).  |
+| `dockerhub-password`     | `""`                       | Docker Hub password or token.                                                           |
+| `github-token`           | `${{ github.token }}`      | Token for the ghcr.io login and for Scout's PR comment.                                 |
+| `image-extra-tags`       | `""`                       | Extra full image references to push, one per line.                                      |
+| `image-target`           | `""`                       | Target stage of a multi-stage Dockerfile.                                               |
+| `kubescape`              | `false`                    | Scan the pushed image with Kubescape.                                                   |
+| `kubescape-upload-sarif` | `false`                    | Upload the Kubescape SARIF to code scanning (needs `security-events: write`).           |
+| `metadata-tags`          | `""`                       | Tag rules for `docker/metadata-action`. Empty uses its defaults.                        |
+| `persist-credentials`    | `true`                     | Leave the token in the checkout's git config. Set `false` if no later step pushes.      |
+| `platforms`              | `linux/amd64,linux/arm64`  | Platforms to build for.                                                                 |
+| `pre-build-commands`     | `""`                       | Bash commands to run before the build. They run as written: pass only trusted text.     |
+| `provenance`             | `""`                       | Provenance attestation, for example `mode=max`. Empty keeps the build action's default. |
+| `pull`                   | `false`                    | Always pull the base image.                                                             |
+| `push`                   | `true`                     | Push the image (needs `packages: write` on ghcr.io).                                    |
+| `ref`                    | `""`                       | Ref to check out. Empty means the event's default.                                      |
+| `registry-password`      | `""`                       | Password Kubescape uses to pull the image.                                              |
+| `registry-username`      | `""`                       | Username Kubescape uses to pull the image.                                              |
+| `repository`             | `${{ github.repository }}` | Repository to check out.                                                                |
+| `runner`                 | `ubuntu-latest`            | Does nothing. The job's `runs-on` decides where this runs.                              |
+| `sbom`                   | `false`                    | Attach an SBOM attestation to the image.                                                |
+| `scout-comment-pr`       | `false`                    | Post the `scout-compare` result as a pull request comment.                              |
+| `scout-compare`          | `false`                    | Compare the image with `image-name:latest` using Docker Scout.                          |
+| `scout-cves`             | `false`                    | Scan the image for fixed medium, high and critical CVEs with Docker Scout.              |
+| `setup-qemu`             | `true`                     | Set up QEMU. See below. On `main` but not in a release yet.                             |
+| `submodules`             | `""`                       | Submodules to check out (`true` or `recursive`). Empty skips them.                      |
+
+`setup-qemu: "false"` skips the QEMU step. It is safe when the Dockerfile cross-compiles (its
+stages start `FROM --platform=$BUILDPLATFORM`) or when `platforms` is only the runner's own
+platform. Otherwise a `RUN` in a foreign-platform stage fails with `exec format error` instead of
+emulating.
+
+## Outputs
+
+| Output       | Meaning                                                         |
+| ------------ | --------------------------------------------------------------- |
+| `digest`     | Digest of the pushed image.                                     |
+| `image-name` | The first line of `image-name`, trimmed (the one cosign signs). |
+| `imageid`    | ID of the built image.                                          |
+| `metadata`   | Build result metadata, as JSON.                                 |
+
+## Registries and pinning
+
+The action logs in to ghcr.io with `github-token` and to Docker Hub when both Docker Hub inputs are
+set. It does not log in to any other registry: add your own `docker/login-action` step before this
+one if you push elsewhere.
+
+Every action it uses is pinned to a commit SHA, and the QEMU (`tonistiigi/binfmt`) and BuildKit
+(`moby/buildkit`) images are pinned by digest. Renovate moves the pins. The Kubescape action is
+pinned to a commit on its `main` branch, because it has no recent release.
+
+## Security
+
+Please report vulnerabilities privately, as [SECURITY.md](SECURITY.md) describes.
+
+## License
+
+[Apache-2.0](LICENSE).
+
+---
+
+If build-docker saved you from writing this pipeline again, a
+[star](https://github.com/meysam81/build-docker) helps other people find it.
