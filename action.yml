@@ -236,7 +236,7 @@ runs:
 
     - name: Docker Scout - compare
       if: inputs.scout-compare == 'true'
-      uses: docker/scout-action@bacf462e8d090c09660de30a6ccc718035f961e3 # v1.20.4
+      uses: docker/scout-action@b265cd48f8a1451d2680815b3e8dc4ed65ee16e7 # v1.30.0
       with:
         command: compare
         github-token: ${{ inputs.github-token }}
@@ -248,7 +248,7 @@ runs:
 
     - name: Docker Scout - cves
       if: inputs.scout-cves == 'true'
-      uses: docker/scout-action@bacf462e8d090c09660de30a6ccc718035f961e3 # v1.20.4
+      uses: docker/scout-action@b265cd48f8a1451d2680815b3e8dc4ed65ee16e7 # v1.30.0
       with:
         command: cves
         ignore-unchanged: true
