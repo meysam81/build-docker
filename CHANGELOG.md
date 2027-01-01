@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.8.1](https://github.com/meysam81/build-docker/compare/v1.8.0...v1.8.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** update non-major dependencies ([#55](https://github.com/meysam81/build-docker/issues/55)) ([c6aa463](https://github.com/meysam81/build-docker/commit/c6aa463bbb4aa9a2adf27bccde9872191bb56819))
+
+
+### Build & Dependencies
+
+* **deps:** update ansible/ansible-lint action to v26.11.1 ([#50](https://github.com/meysam81/build-docker/issues/50)) ([5a8d415](https://github.com/meysam81/build-docker/commit/5a8d41573976ec227ab0a84c652d22b27ed5d817))
+
 ## [1.8.0](https://github.com/meysam81/build-docker/compare/v1.7.4...v1.8.0) (2026-12-14)
 
 
